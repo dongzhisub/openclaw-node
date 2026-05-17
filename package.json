@@ -1,8 +1,13 @@
 {
   "name": "@openclaw/node",
   "version": "0.1.0",
-  "description": "Standalone openclaw node host — runs on a PC and is controlled by a remote openclaw gateway",
+  "description": "Standalone openclaw node host — runs on any PC and is controlled by a remote openclaw gateway over WebSocket (protocol v3).",
   "license": "MIT",
+  "author": "dongzhi <dongzhisub@yahoo.com>",
+  "homepage": "https://github.com/openclaw/openclaw-node#readme",
+  "bugs": {
+    "url": "https://github.com/openclaw/openclaw-node/issues"
+  },
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -29,12 +34,14 @@
   "engines": {
     "node": ">=22.14.0"
   },
+  "sideEffects": false,
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "rm -rf dist && tsc -p tsconfig.json",
     "dev": "node --import tsx/esm bin/openclaw-node.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "prepublishOnly": "npm run build"
+    "prepack": "npm run build",
+    "prepublishOnly": "npm run build && npm test"
   },
   "dependencies": {
     "ws": "^8.18.0"
@@ -52,7 +59,9 @@
     "node-host",
     "remote-execution",
     "agent",
-    "gateway"
+    "gateway",
+    "websocket",
+    "cli"
   ],
   "repository": {
     "type": "git",
@@ -62,3 +71,4 @@
     "access": "public"
   }
 }
+
