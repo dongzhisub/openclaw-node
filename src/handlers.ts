@@ -1,6 +1,5 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import os from "node:os";
 
 import type {
   EventFrame,
@@ -9,6 +8,7 @@ import type {
 } from "./protocol.js";
 import { ExecForbiddenError, ExecHost } from "./exec/run.js";
 import type { ExecRequest, ShellRequest } from "./exec/policy.js";
+import { notify as defaultNotify, type NotifyFn, type NotifyParams } from "./system-notify.js";
 
 const execFileP = promisify(execFile);
 
@@ -21,22 +21,14 @@ export type DispatcherOptions = {
   execHost?: ExecHost;
   /** Disable system.shell even if the policy enables it. CLI --no-shell. */
   disableShell?: boolean;
+  /** Override the OS-notify implementation; tests inject a mock. */
+  notify?: NotifyFn;
 };
 
 export class NodeInvokeDispatcher {
   private readonly handlers = new Map<string, NodeInvokeHandler>();
 
   constructor(opts: DispatcherOptions = {}) {
-    this.register("system.info", async () => ({
-      platform: process.platform,
-      arch: process.arch,
-      hostname: os.hostname(),
-      nodeVersion: process.version,
-      uptime: os.uptime(),
-      cpus: os.cpus().length,
-      totalMem: os.totalmem(),
-      freeMem: os.freemem(),
-    }));
     this.register("system.which", async (params) => {
       const command =
         typeof params === "object" && params && "command" in params
@@ -46,6 +38,27 @@ export class NodeInvokeDispatcher {
         throw new InvokeError("invalid_params", "system.which requires { command: string }");
       }
       return resolveWhich(command.trim());
+    });
+
+    const notifyImpl = opts.notify ?? defaultNotify;
+    this.register("system.notify", async (params) => {
+      if (!params || typeof params !== "object") {
+        throw new InvokeError("invalid_params", "system.notify requires an object body");
+      }
+      try {
+        return await notifyImpl(params as NotifyParams);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        // Distinguish user error ("missing title/body") from environment error
+        // ("notify-send not installed", "osascript timeout").
+        if (/title or body/i.test(message)) {
+          throw new InvokeError("invalid_params", message);
+        }
+        if (/not supported on/i.test(message)) {
+          throw new InvokeError("not_implemented", message);
+        }
+        throw new InvokeError("notify_failed", message);
+      }
     });
 
     if (opts.execHost) {

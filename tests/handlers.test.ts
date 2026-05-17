@@ -109,28 +109,18 @@ describe("NodeInvokeDispatcher.handleEvent", () => {
     const d = new NodeInvokeDispatcher();
     d.register("custom.cmd", async () => null);
     const cmds = d.registered();
-    expect(cmds).toContain("system.info");
     expect(cmds).toContain("system.which");
+    expect(cmds).toContain("system.notify");
     expect(cmds).toContain("custom.cmd");
+  });
+
+  it("does NOT register system.info (not on any gateway allowlist)", () => {
+    const d = new NodeInvokeDispatcher();
+    expect(d.registered()).not.toContain("system.info");
   });
 });
 
 describe("builtin handlers", () => {
-  it("system.info returns the expected shape", async () => {
-    const d = new NodeInvokeDispatcher();
-    const result = await d.handleEvent(makeInvokeEvent("system.info"), "node-1");
-    expect(result?.ok).toBe(true);
-    const payload = result?.payload as Record<string, unknown>;
-    expect(typeof payload.platform).toBe("string");
-    expect(typeof payload.arch).toBe("string");
-    expect(typeof payload.hostname).toBe("string");
-    expect(typeof payload.nodeVersion).toBe("string");
-    expect(typeof payload.uptime).toBe("number");
-    expect(typeof payload.cpus).toBe("number");
-    expect(typeof payload.totalMem).toBe("number");
-    expect(typeof payload.freeMem).toBe("number");
-  });
-
   it("system.which rejects empty command params with invalid_params", async () => {
     const d = new NodeInvokeDispatcher();
     const result = await d.handleEvent(
@@ -164,6 +154,95 @@ describe("builtin handlers", () => {
     );
     expect(result?.ok).toBe(true);
     expect((result?.payload as { path: string | null }).path).toBeNull();
+  });
+});
+
+describe("system.notify wiring", () => {
+  const okNotify = async (): Promise<{ delivered: true; method: "osascript" }> => ({
+    delivered: true,
+    method: "osascript",
+  });
+
+  it("registers system.notify by default", () => {
+    const d = new NodeInvokeDispatcher();
+    expect(d.registered()).toContain("system.notify");
+  });
+
+  it("rejects empty title+body as invalid_params", async () => {
+    const d = new NodeInvokeDispatcher();
+    const result = await d.handleEvent(
+      makeInvokeEvent("system.notify", { paramsJSON: JSON.stringify({}) }),
+      "node-1",
+    );
+    expect(result?.ok).toBe(false);
+    expect(result?.error?.code).toBe("invalid_params");
+  });
+
+  it("rejects non-object params with invalid_params", async () => {
+    const d = new NodeInvokeDispatcher();
+    const result = await d.handleEvent(
+      makeInvokeEvent("system.notify", { paramsJSON: JSON.stringify("hi") }),
+      "node-1",
+    );
+    expect(result?.ok).toBe(false);
+    expect(result?.error?.code).toBe("invalid_params");
+  });
+
+  it("forwards params to the injected notify implementation", async () => {
+    const calls: unknown[] = [];
+    const d = new NodeInvokeDispatcher({
+      notify: async (p) => {
+        calls.push(p);
+        return { delivered: true, method: "notify-send" };
+      },
+    });
+    const result = await d.handleEvent(
+      makeInvokeEvent("system.notify", {
+        paramsJSON: JSON.stringify({ title: "Hello", body: "World", sound: "ping" }),
+      }),
+      "node-1",
+    );
+    expect(result?.ok).toBe(true);
+    expect(result?.payload).toEqual({ delivered: true, method: "notify-send" });
+    expect(calls).toEqual([{ title: "Hello", body: "World", sound: "ping" }]);
+  });
+
+  it("maps 'not supported on <platform>' to not_implemented", async () => {
+    const d = new NodeInvokeDispatcher({
+      notify: async () => {
+        throw new Error("system.notify not supported on freebsd");
+      },
+    });
+    const result = await d.handleEvent(
+      makeInvokeEvent("system.notify", { paramsJSON: JSON.stringify({ title: "x" }) }),
+      "node-1",
+    );
+    expect(result?.ok).toBe(false);
+    expect(result?.error?.code).toBe("not_implemented");
+  });
+
+  it("maps other errors to notify_failed", async () => {
+    const d = new NodeInvokeDispatcher({
+      notify: async () => {
+        throw new Error("notify-send: command not found");
+      },
+    });
+    const result = await d.handleEvent(
+      makeInvokeEvent("system.notify", { paramsJSON: JSON.stringify({ title: "x" }) }),
+      "node-1",
+    );
+    expect(result?.ok).toBe(false);
+    expect(result?.error?.code).toBe("notify_failed");
+    expect(result?.error?.message).toContain("notify-send");
+  });
+
+  it("accepts body-only requests (title optional)", async () => {
+    const d = new NodeInvokeDispatcher({ notify: okNotify });
+    const result = await d.handleEvent(
+      makeInvokeEvent("system.notify", { paramsJSON: JSON.stringify({ body: "just body" }) }),
+      "node-1",
+    );
+    expect(result?.ok).toBe(true);
   });
 });
 

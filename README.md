@@ -16,8 +16,8 @@ Built-in commands:
 
 | Command | Default | Description |
 |---------|---------|-------------|
-| `system.info` | enabled | `{ platform, arch, hostname, nodeVersion, uptime, cpus, totalMem, freeMem }` |
 | `system.which` | enabled | Resolves a binary on `$PATH` |
+| `system.notify` | enabled (darwin/linux) | Sends an OS notification via `osascript` (mac) or `notify-send` (linux); throws `not_implemented` on Windows |
 | `system.run` | **deny-all** unless `--exec-policy` is given | Spawns a binary with strict allowlist + timeout + output cap |
 | `system.shell` | **off** — needs `--exec-policy` + `policy.shell.enabled` + not `--no-shell` | Runs a script through an allowlisted interpreter (sh/bash) |
 

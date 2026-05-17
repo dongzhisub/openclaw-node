@@ -9,6 +9,8 @@ export type { DeviceIdentity } from "./identity.js";
 export { PROTOCOL_VERSION } from "./protocol.js";
 export { ExecHost, ExecForbiddenError, asyncResolveCommand } from "./exec/run.js";
 export type { RunResult, ExecHostOptions } from "./exec/run.js";
+export { notify } from "./system-notify.js";
+export type { NotifyParams, NotifyResult, NotifyFn } from "./system-notify.js";
 export {
   loadPolicy,
   normalizePolicy,

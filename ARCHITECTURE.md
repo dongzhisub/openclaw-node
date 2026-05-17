@@ -23,10 +23,12 @@ src/
 │                        spawnCaptured() helper used by both run() and
 │                        runShell(); the latter spawns the interpreter
 │                        directly with shell:false.
-├── handlers.ts        — NodeInvokeDispatcher (system.info, system.which,
+├── handlers.ts        — NodeInvokeDispatcher (system.which, system.notify,
 │                        system.run when an ExecHost is provided,
 │                        system.shell when policy.shell.enabled and
 │                        disableShell is not set)
+├── system-notify.ts   — OS notification via osascript (darwin) or
+│                        notify-send (linux); win32 throws not_implemented
 ├── runner.ts          — wires client + dispatcher, public runNodeHost()
 ├── cli.ts             — arg parsing, signal handling, exit codes
 └── index.ts           — public API surface
