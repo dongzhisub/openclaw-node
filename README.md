@@ -1,4 +1,4 @@
-# @openclaw/node
+# @dongzhisub/openclaw-node
 
 Standalone **openclaw node host** — installable independently on any PC
 (macOS/Linux/Windows). Connects to a remote **openclaw gateway** over
@@ -24,7 +24,7 @@ Built-in commands:
 ## Install
 
 ```bash
-npm i -g @openclaw/node
+npm i -g @dongzhisub/openclaw-node
 ```
 
 That's it — no other installs needed on the node machine.
@@ -41,7 +41,7 @@ openclaw-node --host gateway.example.com --port 18789 --tls \
 | `--host <host>` | Gateway WebSocket host (required) |
 | `--port <port>` | Gateway WebSocket port (default `18789`) |
 | `--tls` | Use `wss://` |
-| `--tls-fingerprint <sha256>` | Pin gateway TLS cert fingerprint (Phase 2) |
+| `--tls-fingerprint <sha256>` | Pin gateway TLS cert fingerprint (Phase 3) |
 | `--node-id <id>` | Override the node id reported to the gateway |
 | `--display-name <name>` | Display name shown in the gateway node list |
 | `--identity-path <path>` | Override `~/.openclaw-node/identity.json` |
@@ -189,7 +189,7 @@ Shell is genuinely the dangerous primitive: a single permissive
 access on the node. Keep matchers tight, prefer `system.run` where you can
 express the call as `(binary, args[])`.
 
-On first run, `@openclaw/node` generates an ed25519 keypair and stores it at
+On first run, `@dongzhisub/openclaw-node` generates an ed25519 keypair and stores it at
 `~/.openclaw-node/identity.json` (mode `0600`). The SHA-256 fingerprint of the
 public key is your **deviceId** — this is what the gateway identifies the node
 by. Delete the file to rotate the identity (you'll need to re-approve pairing
@@ -201,7 +201,7 @@ gateway verifies our signature.
 ## Programmatic use
 
 ```ts
-import { runNodeHost, NodeInvokeDispatcher } from "@openclaw/node";
+import { runNodeHost, NodeInvokeDispatcher } from "@dongzhisub/openclaw-node";
 
 const ctrl = new AbortController();
 process.on("SIGINT", () => ctrl.abort());
@@ -219,7 +219,7 @@ process.exit(exitCode);
 Register custom commands:
 
 ```ts
-import { GatewayClient, NodeInvokeDispatcher } from "@openclaw/node";
+import { GatewayClient, NodeInvokeDispatcher } from "@dongzhisub/openclaw-node";
 
 const dispatcher = new NodeInvokeDispatcher();
 dispatcher.register("myapp.ping", async (params) => ({ pong: Date.now() }));

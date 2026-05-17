@@ -1,12 +1,12 @@
 {
-  "name": "@openclaw/node",
+  "name": "@dongzhisub/openclaw-node",
   "version": "0.1.0",
   "description": "Standalone openclaw node host — runs on any PC and is controlled by a remote openclaw gateway over WebSocket (protocol v3).",
   "license": "MIT",
   "author": "dongzhi <dongzhisub@yahoo.com>",
-  "homepage": "https://github.com/openclaw/openclaw-node#readme",
+  "homepage": "https://github.com/dongzhisub/openclaw-node#readme",
   "bugs": {
-    "url": "https://github.com/openclaw/openclaw-node/issues"
+    "url": "https://github.com/dongzhisub/openclaw-node/issues"
   },
   "type": "module",
   "main": "dist/index.js",
@@ -65,7 +65,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/openclaw/openclaw-node.git"
+    "url": "git+https://github.com/dongzhisub/openclaw-node.git"
   },
   "publishConfig": {
     "access": "public"

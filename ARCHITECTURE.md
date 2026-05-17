@@ -1,4 +1,4 @@
-# Architecture — @openclaw/node
+# Architecture — @dongzhisub/openclaw-node
 
 Standalone openclaw node host. **Zero runtime dep on `openclaw`.** Speaks the
 gateway WebSocket wire protocol directly.
@@ -171,7 +171,7 @@ Browser/canvas/camera surfaces are heavy and only useful on some nodes.
 Expose them as **optional peer dependencies** that users install when needed:
 
 ```
-npm i -g @openclaw/node @openclaw/node-browser
+npm i -g @dongzhisub/openclaw-node @dongzhisub/openclaw-node-browser
 ```
 
 Each plugin registers its own handlers via `NodeInvokeDispatcher.register()`.
