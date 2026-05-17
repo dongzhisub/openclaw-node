@@ -122,7 +122,10 @@ export class GatewayClient {
   }
 
   private async connectOnce(): Promise<void> {
-    const ws = new WebSocket(this.opts.url);
+    // Match upstream openclaw's payload cap so large node.invoke results (e.g.
+    // screen snapshots, large stdout from system.run) don't get rejected by
+    // the ws library's default 1 MiB limit.
+    const ws = new WebSocket(this.opts.url, { maxPayload: 25 * 1024 * 1024 });
     this.ws = ws;
 
     const settled = new Promise<void>((resolveSession, rejectSession) => {
