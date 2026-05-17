@@ -134,7 +134,11 @@ export function buildDeviceAuthPayloadV3(params: {
 function normalizeMetadata(value: string | null | undefined): string {
   if (typeof value !== "string") return "";
   const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : "";
+  if (!trimmed) return "";
+  // Match upstream src/gateway/device-metadata-normalization.ts: the auth
+  // payload deterministically ASCII-lowercases platform and deviceFamily so
+  // signers and verifiers across runtimes (TS/Swift/Kotlin) agree on the bytes.
+  return trimmed.replace(/[A-Z]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 32));
 }
 
 export function isFrame(value: unknown): value is AnyFrame {

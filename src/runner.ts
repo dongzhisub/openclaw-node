@@ -65,7 +65,7 @@ export async function runNodeHost(opts: NodeHostOptions): Promise<NodeHostResult
   client = new GatewayClient({
     url,
     identityPath: opts.identityPath,
-    clientId: "openclaw-node",
+    clientId: "node-host",
     clientVersion: PACKAGE_VERSION,
     displayName,
     role: "node",

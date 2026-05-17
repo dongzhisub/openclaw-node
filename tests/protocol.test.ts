@@ -91,6 +91,23 @@ describe("buildDeviceAuthPayloadV3", () => {
     });
     expect(a).toBe(b);
   });
+
+  it("ASCII-lowercases platform and deviceFamily so signers and verifiers agree", () => {
+    // Mirrors gateway upstream device-metadata-normalization.ts. A mixed-case
+    // hostname like LPT004150 must be lowercased before signing.
+    const payload = buildDeviceAuthPayloadV3({
+      deviceId: "d",
+      clientId: "c",
+      clientMode: "node",
+      role: "node",
+      scopes: [],
+      signedAtMs: 1,
+      nonce: "n",
+      platform: "Linux",
+      deviceFamily: "LPT004150",
+    });
+    expect(payload.endsWith("|linux|lpt004150")).toBe(true);
+  });
 });
 
 describe("isFrame", () => {

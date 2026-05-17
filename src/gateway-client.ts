@@ -130,10 +130,15 @@ export class GatewayClient {
 
     const settled = new Promise<void>((resolveSession, rejectSession) => {
       let helloOk = false;
+      let aborted = false;
 
       const abort = (reason: string): void => {
-        if (this.opts.signal?.aborted) {
-          ws.close(1000, "abort");
+        if (aborted) return;
+        aborted = true;
+        try {
+          ws.close(1000, "client abort");
+        } catch {
+          // ignore
         }
         rejectSession(new Error(reason));
       };
@@ -163,10 +168,9 @@ export class GatewayClient {
             }
             this.connectNonce = nonce;
             this.sendConnect()
-              .then((ok) => {
-                helloOk = ok;
-                if (ok) resolveSession();
-                else abort("connect rejected");
+              .then(() => {
+                helloOk = true;
+                resolveSession();
               })
               .catch((err) => abort((err as Error).message));
             return;
@@ -212,11 +216,11 @@ export class GatewayClient {
     await settled;
   }
 
-  private async sendConnect(): Promise<boolean> {
+  private async sendConnect(): Promise<void> {
     const nonce = this.connectNonce;
     if (!nonce) throw new Error("internal: connect nonce missing");
 
-    const clientId = this.opts.clientId ?? "openclaw-node";
+    const clientId = this.opts.clientId ?? "node-host";
     const clientMode = "node";
     const role = this.opts.role ?? "node";
     const scopes = this.opts.scopes ?? ["node.invoke"];
@@ -265,6 +269,12 @@ export class GatewayClient {
     };
 
     const res = await this.sendRequest("connect", params);
-    return res.ok;
+    if (!res.ok) {
+      const e = res.error;
+      const code = e?.code ?? "unknown";
+      const message = e?.message ?? "(no message)";
+      const details = e?.details !== undefined ? ` details=${JSON.stringify(e.details)}` : "";
+      throw new Error(`connect rejected by gateway: ${code}: ${message}${details}`);
+    }
   }
 }
